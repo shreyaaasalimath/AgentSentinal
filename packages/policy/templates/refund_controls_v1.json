@@ -1,0 +1,4 @@
+{"name": "Refund controls (e-commerce default)", "description": "Autonomous refunds up to $500, hard cap $2,000, irreversible non-refund actions need approval, destination changes forbidden.",
+ "params": {"approval_threshold_minor": 50000, "max_refund_minor": 200000, "irreversible_requires_approval": true,
+  "risk_approval_score": 70, "require_intent": true, "deny_destination_changes": true, "require_approval_on_uncertainty": true,
+  "tenant_daily_limit_minor": 300000, "blocked_actions": [], "vip_approval_threshold_minor": -1}}

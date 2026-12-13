@@ -1,0 +1,73 @@
+# AgentSentinel local stack. All data is SYNTHETIC.
+# `make dev` starts postgres + opa here and runs app processes natively (fast reload).
+# `docker compose --profile app up --build` runs everything in containers.
+name: agentsentinel
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: agentsentinel
+      POSTGRES_PASSWORD: agentsentinel_dev_only
+      POSTGRES_DB: agentsentinel
+    ports: ["127.0.0.1:55432:5432"]
+    command: ["postgres", "-c", "max_connections=300", "-c", "shared_buffers=256MB"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentsentinel"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  opa:
+    image: openpolicyagent/opa:1.23.0
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "--log-level=error"]
+    ports: ["127.0.0.1:8181:8181"]
+    healthcheck:
+      test: ["CMD", "/opa", "version"]
+      interval: 5s
+  providers:
+    profiles: ["app"]
+    build: { context: ., dockerfile: infrastructure/docker/python.Dockerfile }
+    command: ["uvicorn", "agentsentinel_connectors.sandbox.app:app", "--host", "0.0.0.0", "--port", "8090"]
+    env_file: [.env]
+    environment:
+      AS_DATABASE_URL: postgresql+psycopg://agentsentinel:agentsentinel_dev_only@postgres:5432/agentsentinel
+    ports: ["127.0.0.1:8090:8090"]
+    depends_on: { postgres: { condition: service_healthy } }
+  api:
+    profiles: ["app"]
+    build: { context: ., dockerfile: infrastructure/docker/python.Dockerfile }
+    command: ["sh", "-c", "alembic upgrade head && uvicorn agentsentinel_api.main:app --host 0.0.0.0 --port 8000"]
+    env_file: [.env]
+    environment:
+      AS_DATABASE_URL: postgresql+psycopg://agentsentinel:agentsentinel_dev_only@postgres:5432/agentsentinel
+      AS_OPA_URL: http://opa:8181
+      AS_PROVIDERS_URL: http://providers:8090
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: { postgres: { condition: service_healthy }, opa: { condition: service_started }, providers: { condition: service_started } }
+  worker:
+    profiles: ["app"]
+    build: { context: ., dockerfile: infrastructure/docker/python.Dockerfile }
+    command: ["python", "-m", "agentsentinel_workflow.worker"]
+    env_file: [.env]
+    environment:
+      AS_DATABASE_URL: postgresql+psycopg://agentsentinel:agentsentinel_dev_only@postgres:5432/agentsentinel
+      AS_OPA_URL: http://opa:8181
+      AS_PROVIDERS_URL: http://providers:8090
+    depends_on: [api]
+  gateway:
+    profiles: ["app"]
+    build: { context: services/gateway, dockerfile: Dockerfile }
+    env_file: [.env]
+    environment:
+      AS_API_URL: http://api:8000
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [api]
+  web:
+    profiles: ["app"]
+    build: { context: apps/web, dockerfile: Dockerfile }
+    environment:
+      AS_API_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+volumes:
+  pgdata: {}

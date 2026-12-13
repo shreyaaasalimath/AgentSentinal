@@ -1,0 +1,4 @@
+{"name": "Strict fintech", "description": "Lower autonomy: approvals above $200, hard cap $1,000, risk escalation at 50.",
+ "params": {"approval_threshold_minor": 20000, "max_refund_minor": 100000, "irreversible_requires_approval": true,
+  "risk_approval_score": 50, "require_intent": true, "deny_destination_changes": true, "require_approval_on_uncertainty": true,
+  "tenant_daily_limit_minor": 150000, "blocked_actions": ["customer.delete_account"], "vip_approval_threshold_minor": 10000}}

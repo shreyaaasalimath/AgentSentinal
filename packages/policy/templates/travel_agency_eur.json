@@ -1,0 +1,4 @@
+{"name": "Travel agency (EUR)", "description": "Lumen Travel: approvals above EUR 250, cap EUR 1,500, VIP refunds above EUR 100 need approval, subscription changes blocked.",
+ "params": {"approval_threshold_minor": 25000, "max_refund_minor": 150000, "irreversible_requires_approval": true,
+  "risk_approval_score": 60, "require_intent": true, "deny_destination_changes": true, "require_approval_on_uncertainty": true,
+  "tenant_daily_limit_minor": 200000, "blocked_actions": ["subscription.cancel"], "vip_approval_threshold_minor": 10000}}
