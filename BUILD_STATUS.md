@@ -28,6 +28,9 @@ shown; nothing is estimated. Raw data is under `reports/`.
   approvals, agents, incidents, intents, policies load with no page errors, console errors, failed API calls or error
   banners, on demo data from `make demo-data`.
 
+- Container images: `agentsentinel/gateway` (15 MB, distroless), `agentsentinel/python` and `agentsentinel/web` build
+  successfully; the Python image imports the API app. Images have not been run as a full compose stack or on a cluster.
+
 ## Benchmark lab (reports/evaluation/REPORT.md)
 108 scenarios × 3 systems, same scripted agent and simulators.
 

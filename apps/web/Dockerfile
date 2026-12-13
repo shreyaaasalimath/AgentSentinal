@@ -1,7 +1,8 @@
 FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# Optional build secret `extra_ca` for TLS-inspecting proxies (see python.Dockerfile).
+RUN --mount=type=secret,id=extra_ca,required=false sh -c 'if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi; npm ci'
 COPY . .
 # Rewrites are resolved at build time, so the API address is a build argument.
 ARG AS_API_INTERNAL_URL=http://api:8000
