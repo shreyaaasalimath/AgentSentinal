@@ -11,10 +11,19 @@ function layout(nodes: any[], edges: any[]): { n: Node[]; e: Edge[] } {
   const byDist: Record<number, any[]> = {};
   nodes.forEach((x) => { const d = x.distance ?? 0; (byDist[d] ||= []).push(x); });
   const n: Node[] = [];
-  Object.entries(byDist).forEach(([d, xs]) => xs.forEach((x, i) => n.push({
-    id: x.id, position: { x: +d * 230, y: i * 70 }, data: { label: `${x.type}\n${x.label}` },
+  // Lay out by distance from the focus node; wrap each distance band into columns of at most ROWS nodes.
+  const ROWS = 7;
+  let col = 0;
+  Object.keys(byDist).map(Number).sort((a, b) => a - b).forEach((d) => {
+    const xs = byDist[d].slice().sort((a, b) => String(a.type).localeCompare(String(b.type)));
+    const cols = Math.max(1, Math.ceil(xs.length / ROWS));
+    const rows = Math.ceil(xs.length / cols);
+    xs.forEach((x, i) => n.push({
+    id: x.id, position: { x: (col + Math.floor(i / rows)) * 220, y: (i % rows) * 80 }, data: { label: `${x.type}\n${x.label}` },
     style: { border: `2px solid ${COLORS[x.type] || "#94a3b8"}`, fontSize: 11, width: 180, whiteSpace: "pre-line" as const, borderRadius: 6 },
-  })));
+  }));
+    col += cols + 0.4;
+  });
   const e: Edge[] = edges.map((x) => ({ id: x.id, source: x.source, target: x.target, label: x.relation, labelStyle: { fontSize: 9 } }));
   return { n, e };
 }

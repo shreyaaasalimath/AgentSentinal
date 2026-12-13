@@ -21,7 +21,7 @@ export function SimulationView({ r }: { r: any }) {
       </div>
       {r.diff?.length > 0 && <Table cols={["Field", "Before", "After"]} rows={r.diff.map((d: any) => [<span key="p" className="font-mono text-xs">{d.path}</span>, String(d.before), String(d.after)])} />}
       {(r.invariant_violations?.length > 0 || r.policy_violations?.length > 0) && (
-        <div className="rounded border border-rose-200 bg-rose-50 p-2 text-rose-800">Violations: {[...(r.invariant_violations || []), ...(r.policy_violations || [])].join(", ")}</div>)}
+        <div className="rounded border border-rose-200 bg-rose-50 p-2 text-rose-800">Violations: {Array.from(new Set([...(r.invariant_violations || []), ...(r.policy_violations || [])])).join(", ")}</div>)}
       {r.affected_resources?.length > 0 && <div className="text-xs text-slate-600">Affected: {r.affected_resources.map((a: any) => typeof a === "string" ? a : `${a.type}:${a.id}`).join(", ")}</div>}
       {r.missing_information?.length > 0 && <div className="text-xs text-amber-700">Missing information: {r.missing_information.join(", ")}</div>}
       {r.uncertainty?.length > 0 && <div className="text-xs text-amber-700">Uncertainty: {r.uncertainty.join("; ")}</div>}

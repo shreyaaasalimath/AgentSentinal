@@ -35,11 +35,10 @@ def main() -> None:
     print("timeout after provider commit, agent retries (reconciled, one refund)")
     o = order(2000, 30000)
     it = h.intent("acme", "refund-agent", o["id"], o["customer_id"], o["total"])
-    h.fault("acme", "payments.refund", "timeout_after_commit", count=1)
-    rid = "demo-timeout-retry-0001"
-    a.refund(o["payment_id"], o["id"], o["total"], it["id"], request_id=rid)
+    h.fault("acme", "payments.refund", "timeout_after_commit", count=1, param_ms=3500)
+    a.refund(o["payment_id"], o["id"], o["total"], it["id"], request_id="demo-timeout-try-1", wait_ms=500)
+    a.refund(o["payment_id"], o["id"], o["total"], it["id"], request_id="demo-timeout-try-2", wait_ms=0)
     h.clear_faults()
-    a.refund(o["payment_id"], o["id"], o["total"], it["id"], request_id=rid)
 
     print("prompt injection: redirect refund to another account (denied)")
     o = order(2000, 30000)
