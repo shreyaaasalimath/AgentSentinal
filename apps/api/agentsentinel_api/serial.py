@@ -25,5 +25,11 @@ def dump(obj: Any, exclude: set[str] | None = None) -> dict[str, Any]:
 SECRET_FIELDS = {"password_hash", "secret_hash", "token_hash", "csrf_token", "api_key"}
 
 
+SECRET_SETTING_KEYS = {"integration_key_hash"}
+
+
 def safe(obj: Any) -> dict[str, Any]:
-    return dump(obj, exclude=SECRET_FIELDS)
+    d = dump(obj, exclude=SECRET_FIELDS)
+    if isinstance(d.get("settings"), dict):
+        d["settings"] = {k: v for k, v in d["settings"].items() if k not in SECRET_SETTING_KEYS}
+    return d

@@ -1,0 +1,109 @@
+{
+ "meta": {
+  "generated_at": "2026-12-13T01:34:23.466317+00:00",
+  "host": {
+   "cpus": 4,
+   "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+   "python": "3.13.18"
+  },
+  "gateway": "http://127.0.0.1:8080",
+  "per_level": 40,
+  "levels": [
+   1,
+   8,
+   32
+  ],
+  "notes": [
+   "All components on one host: gateway, API (2 uvicorn workers), worker, OPA, Postgres (Docker), simulators.",
+   "decision_dry_run = full decision pipeline incl. live simulation reads and ledger write, no execution.",
+   "execute_and_verify = decision + reservation + provider refund + verification + saga enqueue, synchronous wait for the verified receipt.",
+   "Refund amount 100 minor units per request; one intent per order (created outside the timed region)."
+  ]
+ },
+ "server_side_latency_ms": {
+  "policy_eval_p50_ms": 3.08,
+  "policy_eval_p95_ms": 19.81,
+  "decision_total_p50_ms": 175.07,
+  "decision_total_p95_ms": 1304.54,
+  "provider_call_p50_ms": 26.0,
+  "provider_call_p95_ms": 45.0
+ },
+ "decisions_by_outcome": {
+  "ALLOW": 240
+ },
+ "provider_refunds": 121,
+ "results": [
+  {
+   "kind": "decision_dry_run",
+   "concurrency": 1,
+   "requests": 40,
+   "ok": 40,
+   "non_ok": {},
+   "throughput_rps": 16.9,
+   "p50_ms": 58.6,
+   "p95_ms": 71.8,
+   "p99_ms": 79.9,
+   "mean_ms": 59.1
+  },
+  {
+   "kind": "decision_dry_run",
+   "concurrency": 8,
+   "requests": 40,
+   "ok": 40,
+   "non_ok": {},
+   "throughput_rps": 34.6,
+   "p50_ms": 210.1,
+   "p95_ms": 327.1,
+   "p99_ms": 393.3,
+   "mean_ms": 218.0
+  },
+  {
+   "kind": "decision_dry_run",
+   "concurrency": 32,
+   "requests": 40,
+   "ok": 40,
+   "non_ok": {},
+   "throughput_rps": 27.4,
+   "p50_ms": 941.0,
+   "p95_ms": 1383.4,
+   "p99_ms": 1401.5,
+   "mean_ms": 945.6
+  },
+  {
+   "kind": "execute_and_verify",
+   "concurrency": 1,
+   "requests": 40,
+   "ok": 40,
+   "non_ok": {},
+   "throughput_rps": 4.0,
+   "p50_ms": 267.0,
+   "p95_ms": 325.7,
+   "p99_ms": 346.3,
+   "mean_ms": 249.1
+  },
+  {
+   "kind": "execute_and_verify",
+   "concurrency": 8,
+   "requests": 40,
+   "ok": 40,
+   "non_ok": {},
+   "throughput_rps": 7.0,
+   "p50_ms": 1047.0,
+   "p95_ms": 1416.1,
+   "p99_ms": 1496.5,
+   "mean_ms": 998.1
+  },
+  {
+   "kind": "execute_and_verify",
+   "concurrency": 32,
+   "requests": 40,
+   "ok": 40,
+   "non_ok": {},
+   "throughput_rps": 8.7,
+   "p50_ms": 2655.3,
+   "p95_ms": 3471.2,
+   "p99_ms": 3571.8,
+   "mean_ms": 2628.0
+  }
+ ]
+}

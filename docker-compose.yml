@@ -28,7 +28,7 @@ services:
     profiles: ["app"]
     build: { context: ., dockerfile: infrastructure/docker/python.Dockerfile }
     command: ["uvicorn", "agentsentinel_connectors.sandbox.app:app", "--host", "0.0.0.0", "--port", "8090"]
-    env_file: [.env]
+    env_file: [{ path: .env, required: false }]
     environment:
       AS_DATABASE_URL: postgresql+psycopg://agentsentinel:agentsentinel_dev_only@postgres:5432/agentsentinel
     ports: ["127.0.0.1:8090:8090"]
@@ -37,7 +37,7 @@ services:
     profiles: ["app"]
     build: { context: ., dockerfile: infrastructure/docker/python.Dockerfile }
     command: ["sh", "-c", "alembic upgrade head && uvicorn agentsentinel_api.main:app --host 0.0.0.0 --port 8000"]
-    env_file: [.env]
+    env_file: [{ path: .env, required: false }]
     environment:
       AS_DATABASE_URL: postgresql+psycopg://agentsentinel:agentsentinel_dev_only@postgres:5432/agentsentinel
       AS_OPA_URL: http://opa:8181
@@ -48,7 +48,7 @@ services:
     profiles: ["app"]
     build: { context: ., dockerfile: infrastructure/docker/python.Dockerfile }
     command: ["python", "-m", "agentsentinel_workflow.worker"]
-    env_file: [.env]
+    env_file: [{ path: .env, required: false }]
     environment:
       AS_DATABASE_URL: postgresql+psycopg://agentsentinel:agentsentinel_dev_only@postgres:5432/agentsentinel
       AS_OPA_URL: http://opa:8181
@@ -57,16 +57,16 @@ services:
   gateway:
     profiles: ["app"]
     build: { context: services/gateway, dockerfile: Dockerfile }
-    env_file: [.env]
+    env_file: [{ path: .env, required: false }]
     environment:
-      AS_API_URL: http://api:8000
+      AS_GATEWAY_UPSTREAM: http://api:8000
     ports: ["127.0.0.1:8080:8080"]
     depends_on: [api]
   web:
     profiles: ["app"]
     build: { context: apps/web, dockerfile: Dockerfile }
     environment:
-      AS_API_URL: http://api:8000
+      AS_API_INTERNAL_URL: http://api:8000
     ports: ["127.0.0.1:3000:3000"]
     depends_on: [api]
 volumes:

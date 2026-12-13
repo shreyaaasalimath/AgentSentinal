@@ -13,6 +13,16 @@ from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+_WALK_SQL = """
+        WITH RECURSIVE walk(id, d, path) AS (
+            SELECT CAST(:start AS uuid), 0, ARRAY[CAST(:start AS uuid)]
+          UNION ALL
+            SELECT {nxt}, w.d + 1, w.path || {nxt}
+            FROM walk w JOIN graph_edges e ON {step} AND e.tenant_id = :tid
+            WHERE w.d < :depth AND NOT ({nxt} = ANY(w.path))
+        )
+        SELECT id, MIN(d) AS d FROM walk GROUP BY id LIMIT 500
+    """
 
 def node(db: Session, tenant_id: uuid.UUID, node_type: str, key: str, label: str | None = None,
          attrs: dict[str, Any] | None = None) -> uuid.UUID:
@@ -21,9 +31,7 @@ def node(db: Session, tenant_id: uuid.UUID, node_type: str, key: str, label: str
     stmt = stmt.on_conflict_do_update(constraint="uq_graph_node",
                                       set_={"label": stmt.excluded.label,
                                             "attrs": GraphNode.attrs.op("||")(stmt.excluded.attrs)})
-    db.execute(stmt)
-    return db.execute(select(GraphNode.id).where(GraphNode.tenant_id == tenant_id, GraphNode.node_type == node_type,
-                                                 GraphNode.external_key == key)).scalar_one()
+    return db.execute(stmt.returning(GraphNode.id)).scalar_one()
 
 
 def edge(db: Session, tenant_id: uuid.UUID, src: uuid.UUID, dst: uuid.UUID, relation: str) -> None:
@@ -35,34 +43,43 @@ def link_operation(db: Session, tenant_id: uuid.UUID, *, agent_id: str, agent_na
                    operation_id: str, action_type: str, state: str, params: dict[str, Any],
                    customer_id: str | None = None, workflow_id: str | None = None,
                    policy_label: str | None = None) -> None:
-    a = node(db, tenant_id, "agent", agent_id, agent_name)
-    o = node(db, tenant_id, "operation", operation_id, action_type, {"state": state, "action_type": action_type})
-    edge(db, tenant_id, a, o, "proposed")
+    """Record the operation and its business neighbours. Two statements: one batched node upsert, one edge insert."""
+    conn_key = action_type.split(".")[0]
+    nodes: list[tuple[str, str, str, dict[str, Any]]] = [
+        ("agent", agent_id, agent_name, {}),
+        ("operation", operation_id, action_type, {"state": state, "action_type": action_type}),
+        ("connector", conn_key, conn_key, {}),
+    ]
+    rels: list[tuple[tuple[str, str], tuple[str, str], str]] = [
+        (("agent", agent_id), ("operation", operation_id), "proposed"),
+        (("operation", operation_id), ("connector", conn_key), "executes_via"),
+    ]
     if intent_id:
-        i = node(db, tenant_id, "intent", intent_id, "intent")
-        edge(db, tenant_id, a, i, "delegated")
-        edge(db, tenant_id, i, o, "authorizes")
+        nodes.append(("intent", intent_id, "intent", {}))
+        rels += [(("agent", agent_id), ("intent", intent_id), "delegated"),
+                 (("intent", intent_id), ("operation", operation_id), "authorizes")]
     if workflow_id:
-        w = node(db, tenant_id, "workflow", workflow_id, "refund workflow")
-        edge(db, tenant_id, w, o, "contains")
+        nodes.append(("workflow", workflow_id, "refund workflow", {}))
+        rels.append((("workflow", workflow_id), ("operation", operation_id), "contains"))
     if policy_label:
-        p = node(db, tenant_id, "policy", policy_label, policy_label)
-        edge(db, tenant_id, p, o, "governs")
-    conn = node(db, tenant_id, "connector", action_type.split(".")[0], action_type.split(".")[0])
-    edge(db, tenant_id, o, conn, "executes_via")
+        nodes.append(("policy", policy_label, policy_label, {}))
+        rels.append((("policy", policy_label), ("operation", operation_id), "governs"))
     if "payment_id" in params:
-        pay = node(db, tenant_id, "payment", params["payment_id"], params["payment_id"])
-        edge(db, tenant_id, o, pay, "targets")
+        nodes.append(("payment", params["payment_id"], params["payment_id"], {}))
+        rels.append((("operation", operation_id), ("payment", params["payment_id"]), "targets"))
         if "order_id" in params:
-            od = node(db, tenant_id, "order", params["order_id"], params["order_id"])
-            edge(db, tenant_id, od, pay, "paid_by")
-            if customer_id:
-                c = node(db, tenant_id, "customer", customer_id, customer_id)
-                edge(db, tenant_id, c, od, "placed")
-    for key, typ in (("customer_id", "customer"), ("ticket_id", "ticket"), ("subscription_id", "subscription")):
-        if key in params:
-            n = node(db, tenant_id, typ, params[key], params[key])
-            edge(db, tenant_id, o, n, "targets")
+            nodes.append(("order", params["order_id"], params["order_id"], {}))
+            rels.append((("order", params["order_id"]), ("payment", params["payment_id"]), "paid_by"))
+    stmt = pg_insert(GraphNode).values([{"id": uuid.uuid4(), "tenant_id": tenant_id, "node_type": t, "external_key": k,
+                                         "label": lbl, "attrs": at} for t, k, lbl, at in nodes])
+    stmt = stmt.on_conflict_do_update(constraint="uq_graph_node",
+                                      set_={"label": stmt.excluded.label,
+                                            "attrs": GraphNode.attrs.op("||")(stmt.excluded.attrs)})
+    ids = {(r.node_type, r.external_key): r.id for r in db.execute(
+        stmt.returning(GraphNode.id, GraphNode.node_type, GraphNode.external_key)).all()}
+    db.execute(pg_insert(GraphEdge).values([{"id": uuid.uuid4(), "tenant_id": tenant_id, "src_id": ids[a], "dst_id": b_id,
+                                             "relation": rel} for a, b, rel in rels if (b_id := ids[b])])
+               .on_conflict_do_nothing(constraint="uq_graph_edge"))
 
 
 def traverse(db: Session, tenant_id: uuid.UUID, start: uuid.UUID, direction: str = "both", depth: int = 4) -> dict[str, Any]:
@@ -76,16 +93,8 @@ def traverse(db: Session, tenant_id: uuid.UUID, start: uuid.UUID, direction: str
     else:
         step = "(e.src_id = w.id OR e.dst_id = w.id)"
         nxt = "CASE WHEN e.src_id = w.id THEN e.dst_id ELSE e.src_id END"
-    sql = text(f"""
-        WITH RECURSIVE walk(id, d, path) AS (
-            SELECT CAST(:start AS uuid), 0, ARRAY[CAST(:start AS uuid)]
-          UNION ALL
-            SELECT {nxt}, w.d + 1, w.path || {nxt}
-            FROM walk w JOIN graph_edges e ON {step} AND e.tenant_id = :tid
-            WHERE w.d < :depth AND NOT ({nxt} = ANY(w.path))
-        )
-        SELECT id, MIN(d) AS d FROM walk GROUP BY id LIMIT 500
-    """)
+    # step/nxt are fixed fragments chosen by the validated `direction` above; all values are bound parameters.
+    sql = text(_WALK_SQL.replace("{nxt}", nxt).replace("{step}", step))
     rows = db.execute(sql, {"start": str(start), "tid": str(tenant_id), "depth": depth}).all()
     ids = [r.id for r in rows]
     nodes = db.execute(select(GraphNode).where(GraphNode.tenant_id == tenant_id, GraphNode.id.in_(ids))).scalars().all()

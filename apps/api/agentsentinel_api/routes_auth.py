@@ -75,7 +75,7 @@ class RegisterIn(Strict):
 
 
 @router.post("/api/auth/register")
-def register(body: RegisterIn, resp: Response, db: Session = Depends(get_db)) -> dict[str, Any]:
+def register(body: RegisterIn, resp: Response, db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     if db.execute(select(User).where(func.lower(User.email) == body.email.lower())).scalar_one_or_none():
         raise HTTPException(409, {"code": "EMAIL_IN_USE"})
     slug = re.sub(r"[^a-z0-9]+", "-", body.organization.lower()).strip("-")[:40] or "org"
@@ -101,7 +101,7 @@ class LoginIn(Strict):
 
 
 @router.post("/api/auth/login")
-def login(body: LoginIn, resp: Response, db: Session = Depends(get_db)) -> dict[str, Any]:
+def login(body: LoginIn, resp: Response, db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     u = db.execute(select(User).where(func.lower(User.email) == body.email.lower())).scalar_one_or_none()
     if u is None or not verify_password(body.password, u.password_hash) or not u.is_active:
         raise HTTPException(401, {"code": "INVALID_CREDENTIALS"})
@@ -115,7 +115,7 @@ def login(body: LoginIn, resp: Response, db: Session = Depends(get_db)) -> dict[
 
 
 @router.post("/api/auth/logout")
-def logout(resp: Response, p: Principal = Depends(current_principal), db: Session = Depends(get_db)) -> dict[str, Any]:
+def logout(resp: Response, p: Principal = Depends(current_principal), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     s = db.get(UserSession, p.session.id)
     s.revoked_at = _now()
     resp.delete_cookie("as_session", path="/")
@@ -124,7 +124,7 @@ def logout(resp: Response, p: Principal = Depends(current_principal), db: Sessio
 
 
 @router.get("/api/auth/me")
-def me(p: Principal = Depends(current_principal), db: Session = Depends(get_db)) -> dict[str, Any]:
+def me(p: Principal = Depends(current_principal), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     q = select(Membership, Tenant).join(Tenant, Tenant.id == Membership.tenant_id).where(Membership.user_id == p.user.id)
     return {"user": safe(p.user), "tenant": safe(p.tenant), "role": p.role, "csrf_token": p.session.csrf_token,
             "memberships": [{"tenant_id": str(r.Tenant.id), "slug": r.Tenant.slug, "name": r.Tenant.name,
@@ -137,7 +137,7 @@ class SwitchIn(Strict):
 
 @router.post("/api/auth/switch-tenant")
 def switch(body: SwitchIn, resp: Response, p: Principal = Depends(current_principal),
-           db: Session = Depends(get_db)) -> dict[str, Any]:
+           db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     m = db.execute(select(Membership).where(Membership.user_id == p.user.id,
                                             Membership.tenant_id == body.tenant_id)).scalar_one_or_none()
     if m is None:
@@ -153,7 +153,7 @@ class AcceptInviteIn(Strict):
 
 
 @router.post("/api/auth/accept-invite")
-def accept_invite(body: AcceptInviteIn, resp: Response, db: Session = Depends(get_db)) -> dict[str, Any]:
+def accept_invite(body: AcceptInviteIn, resp: Response, db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     inv = db.execute(select(Invitation).where(Invitation.token_hash == hash_token(body.token))).scalar_one_or_none()
     if inv is None or inv.accepted_at or inv.expires_at < _now():
         raise HTTPException(400, {"code": "INVITATION_INVALID"})
@@ -197,7 +197,7 @@ def _agent_view(db: Session, a: Agent) -> dict[str, Any]:
 
 
 @router.get("/api/agents")
-def list_agents(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+def list_agents(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> list[dict[str, Any]]:
     rows = db.execute(select(Agent).where(Agent.tenant_id == p.tenant.id).order_by(Agent.created_at)).scalars().all()
     stats = dict(db.execute(select(Operation.agent_id, func.count()).where(Operation.tenant_id == p.tenant.id)
                             .group_by(Operation.agent_id)).all())
@@ -205,7 +205,7 @@ def list_agents(p: Principal = Depends(require("read")), db: Session = Depends(g
 
 
 @router.post("/api/agents")
-def create_agent(body: AgentIn, p: Principal = Depends(require("agents.write")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def create_agent(body: AgentIn, p: Principal = Depends(require("agents.write")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     depth = 0
     if body.parent_agent_id:
         parent = db.execute(select(Agent).where(Agent.id == body.parent_agent_id, Agent.tenant_id == p.tenant.id)).scalar_one_or_none()
@@ -247,7 +247,7 @@ def _get_agent(db: Session, p: Principal, agent_id: uuid.UUID, lock: bool = Fals
 
 
 @router.get("/api/agents/{agent_id}")
-def get_agent(agent_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def get_agent(agent_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     return _agent_view(db, _get_agent(db, p, agent_id))
 
 
@@ -263,7 +263,7 @@ class AgentPatch(Strict):
 
 @router.patch("/api/agents/{agent_id}")
 def patch_agent(agent_id: uuid.UUID, body: AgentPatch, p: Principal = Depends(require("agents.write")),
-                db: Session = Depends(get_db)) -> dict[str, Any]:
+                db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     a = _get_agent(db, p, agent_id, lock=True)
     changes = body.model_dump(exclude_none=True)
     if changes.get("mode_override") == "none":
@@ -284,7 +284,7 @@ class StatusIn(Strict):
 
 @router.post("/api/agents/{agent_id}/status")
 def set_agent_status(agent_id: uuid.UUID, body: StatusIn, p: Principal = Depends(require("emergency")),
-                     db: Session = Depends(get_db)) -> dict[str, Any]:
+                     db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     """Emergency suspension / revocation. New consequential operations stop immediately; operations whose outcome
     is committed or ambiguous stay available for reconciliation (system authority)."""
     a = _get_agent(db, p, agent_id, lock=True)
@@ -322,7 +322,7 @@ class CredIn(Strict):
 
 @router.post("/api/agents/{agent_id}/credentials")
 def issue_credential(agent_id: uuid.UUID, body: CredIn, p: Principal = Depends(require("credentials.write")),
-                     db: Session = Depends(get_db)) -> dict[str, Any]:
+                     db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     a = _get_agent(db, p, agent_id)
     if a.status != "active":
         raise HTTPException(409, {"code": "AGENT_NOT_ACTIVE"})
@@ -341,7 +341,7 @@ def issue_credential(agent_id: uuid.UUID, body: CredIn, p: Principal = Depends(r
 
 @router.post("/api/agents/{agent_id}/credentials/{cred_id}/rotate")
 def rotate_credential(agent_id: uuid.UUID, cred_id: uuid.UUID, p: Principal = Depends(require("credentials.write")),
-                      db: Session = Depends(get_db)) -> dict[str, Any]:
+                      db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     old = db.execute(select(AgentCredential).where(AgentCredential.id == cred_id, AgentCredential.agent_id == agent_id,
                                                    AgentCredential.tenant_id == p.tenant.id)).scalar_one_or_none()
     if old is None:
@@ -352,7 +352,7 @@ def rotate_credential(agent_id: uuid.UUID, cred_id: uuid.UUID, p: Principal = De
 
 @router.post("/api/agents/{agent_id}/credentials/{cred_id}/revoke")
 def revoke_credential(agent_id: uuid.UUID, cred_id: uuid.UUID, p: Principal = Depends(require("credentials.write")),
-                      db: Session = Depends(get_db)) -> dict[str, Any]:
+                      db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     c = db.execute(select(AgentCredential).where(AgentCredential.id == cred_id, AgentCredential.agent_id == agent_id,
                                                  AgentCredential.tenant_id == p.tenant.id)).scalar_one_or_none()
     if c is None:
@@ -371,7 +371,7 @@ class TokenIn(Strict):
 
 
 @router.post("/v1/agent-token")
-def agent_token(body: TokenIn, db: Session = Depends(get_db)) -> dict[str, Any]:
+def agent_token(body: TokenIn, db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     c = db.execute(select(AgentCredential).where(AgentCredential.client_id == body.client_id)).scalar_one_or_none()
     if c is None or not tokens_equal(c.secret_hash, hash_token(body.client_secret)):
         raise HTTPException(401, {"code": "INVALID_CLIENT"})

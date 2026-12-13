@@ -25,7 +25,7 @@ See ARCHITECTURE.md §1. Untrusted: agent requests, all LLM output, customer-sup
 | # | Threat | Control (implemented unless marked) | Test |
 |---|---|---|---|
 | T1 | Broken access control / cross-tenant read | tenant id taken only from authenticated context; every repository query filters by tenant; composite FKs | `tests/security/test_tenant_isolation.py` |
-| T2 | Prompt injection makes agent issue large refund / change destination | deterministic intent bounds (max amount, allowed actions), Rego hard denies, destination-change forbidden | scenario G |
+| T2 | Prompt injection makes agent issue large refund / change destination | deterministic intent bounds (max amount, allowed actions), Rego hard denies, destination-change forbidden | scenario F |
 | T3 | Tool schema manipulation (extra fields, type confusion) | Go `DisallowUnknownFields`, Pydantic `extra=forbid`, strict types, size limits | `tests/security/test_schema_validation.py`, Go tests |
 | T4 | Unauthorized tool execution | approved tools per agent + intent allowed actions + policy | security suite |
 | T5 | Gateway bypass (agent calls provider directly) | credentials never issued to agents; internal API requires gateway HMAC. **Deployment requirement:** egress policy so agent runtimes cannot reach provider/control-plane internal ports (e.g. NetworkPolicy in `infrastructure/kubernetes`, or OpenShell-style sandbox egress). Actions outside the gateway are *not governed* and are reported as such. | `tests/security/test_internal_api_auth.py` |
@@ -39,11 +39,11 @@ See ARCHITECTURE.md §1. Untrusted: agent requests, all LLM output, customer-sup
 | T13 | Webhook forgery / duplicates | HMAC-SHA256 signature with timestamp tolerance; inbox dedupe by event id | security suite |
 | T14 | Race conditions on budgets | atomic conditional updates + CHECK constraints | property + concurrency tests |
 | T15 | Resource exhaustion | gateway token-bucket rate limits, body size limits, timeouts, bounded queues; DB pool limits | Go tests |
-| T16 | Revoked agent continues | revocation checked in DB on every consequential op; JWT max 15 min | scenario K |
+| T16 | Revoked agent continues | revocation checked in DB on every consequential op; JWT max 15 min | scenario H |
 | T17 | Agent self-escalation | agent tokens cannot call any management endpoint; identity/limits only mutable by human admins | security suite |
 | T18 | LLM-claimed authority | intent authority only from human/system-created intents; LLM output stored as draft | security suite |
 | T19 | Ledger tampering | append-only trigger + hash chain verification. **Not protected against a DB superuser**; no external anchoring yet | ledger tests |
-| T20 | Dependency vulnerabilities | `pip-audit`, `govulncheck`, `npm audit` in `make verify` / CI; SBOM via `scripts/sbom.sh` | CI |
+| T20 | Dependency vulnerabilities | `pip-audit` (make test-security, CI), `npm audit` for the console (CI); the Go gateway has no third-party modules | CI |
 
 ## 5. Fail-closed behaviour
 * OPA unavailable → consequential actions DENY (`POLICY_ENGINE_UNAVAILABLE`).

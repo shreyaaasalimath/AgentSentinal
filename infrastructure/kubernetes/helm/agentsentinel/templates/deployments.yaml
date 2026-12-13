@@ -1,0 +1,85 @@
+{{- $r := . }}
+{{- $svcs := list "api" "worker" "gateway" "web" "opa" }}
+{{- if $r.Values.providers.enabled }}{{- $svcs = append $svcs "providers" }}{{- end }}
+{{- range $svc := $svcs }}
+{{- $cfg := index $r.Values $svc }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $r.Release.Name }}-{{ $svc }}
+  labels: {{- include "as.labels" $r | nindent 4 }}
+    app.kubernetes.io/component: {{ $svc }}
+spec:
+  replicas: {{ $cfg.replicas }}
+  selector: { matchLabels: { app.kubernetes.io/component: {{ $svc }}, app.kubernetes.io/instance: {{ $r.Release.Name }} } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/component: {{ $svc }}, app.kubernetes.io/instance: {{ $r.Release.Name }} }
+    spec:
+      {{- include "as.podSecurity" $r | nindent 6 }}
+      {{- if eq $svc "api" }}
+      initContainers:
+        - name: migrate
+          image: {{ include "as.image" (dict "root" $r "name" $r.Values.image.python) }}
+          command: ["alembic", "upgrade", "head"]
+          env: {{- include "as.env" $r | nindent 12 }}
+          {{- include "as.containerSecurity" $r | nindent 10 }}
+      {{- end }}
+      containers:
+        - name: {{ $svc }}
+          {{- if eq $svc "opa" }}
+          image: {{ $r.Values.opa.image }}
+          args: ["run", "--server", "--addr=0.0.0.0:8181", "--log-level=error"]
+          ports: [{ containerPort: 8181 }]
+          readinessProbe: { httpGet: { path: /health, port: 8181 } }
+          {{- else if eq $svc "gateway" }}
+          image: {{ include "as.image" (dict "root" $r "name" $r.Values.image.gateway) }}
+          env:
+            - { name: AS_ENV, value: {{ $r.Values.env | quote }} }
+            - { name: AS_GATEWAY_UPSTREAM, value: "http://{{ $r.Release.Name }}-api:8000" }
+            - { name: AS_GATEWAY_RATE_PER_SEC, value: {{ $cfg.ratePerSec | quote }} }
+            - { name: AS_GATEWAY_BURST, value: {{ $cfg.burst | quote }} }
+            - name: AS_GATEWAY_HMAC_KEY
+              valueFrom: { secretKeyRef: { name: {{ $r.Values.appSecrets.existingSecret }}, key: gateway_hmac_key } }
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /readyz, port: 8080 } }
+          livenessProbe: { httpGet: { path: /healthz, port: 8080 } }
+          {{- else if eq $svc "web" }}
+          image: {{ include "as.image" (dict "root" $r "name" $r.Values.image.web) }}
+          ports: [{ containerPort: 3000 }]
+          readinessProbe: { httpGet: { path: /login, port: 3000 } }
+          {{- else }}
+          image: {{ include "as.image" (dict "root" $r "name" $r.Values.image.python) }}
+          {{- if eq $svc "worker" }}
+          command: ["python", "-m", "agentsentinel_workflow.worker"]
+          {{- else if eq $svc "providers" }}
+          command: ["uvicorn", "agentsentinel_connectors.sandbox.app:app", "--host", "0.0.0.0", "--port", "8090"]
+          ports: [{ containerPort: 8090 }]
+          {{- else }}
+          command: ["uvicorn", "agentsentinel_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+          ports: [{ containerPort: 8000 }]
+          readinessProbe: { httpGet: { path: /readyz, port: 8000 } }
+          livenessProbe: { httpGet: { path: /healthz, port: 8000 } }
+          {{- end }}
+          env: {{- include "as.env" $r | nindent 12 }}
+          {{- end }}
+          imagePullPolicy: {{ $r.Values.image.pullPolicy }}
+          resources: {{- toYaml ($cfg.resources | default dict) | nindent 12 }}
+          {{- if ne $svc "web" }}
+          {{- include "as.containerSecurity" $r | nindent 10 }}
+          {{- end }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+{{- if has $svc (list "api" "gateway" "web" "opa" "providers") }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $r.Release.Name }}-{{ $svc }}
+  labels: {{- include "as.labels" $r | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/component: {{ $svc }}, app.kubernetes.io/instance: {{ $r.Release.Name }} }
+  ports: [{ port: {{ get (dict "api" 8000 "gateway" 8080 "web" 3000 "opa" 8181 "providers" 8090) $svc }}, targetPort: {{ get (dict "api" 8000 "gateway" 8080 "web" 3000 "opa" 8181 "providers" 8090) $svc }} }]
+{{- end }}
+{{- end }}

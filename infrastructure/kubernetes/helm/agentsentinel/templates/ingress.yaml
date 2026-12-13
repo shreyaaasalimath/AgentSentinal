@@ -1,0 +1,20 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- with .Values.ingress.tls }}
+  tls: {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: {{ .Release.Name }}-web, port: { number: 3000 } } } }
+    - host: {{ .Values.ingress.gatewayHost }}
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: {{ .Release.Name }}-gateway, port: { number: 8080 } } } }
+{{- end }}

@@ -57,3 +57,20 @@ without paid APIs.
 
 ## D-013 Session auth for console via signed cookie + CSRF double-submit
 *Serves: security.* Avoids storing tokens in JS-accessible storage.
+
+## D-014 Database transaction commits before the HTTP response is sent
+*Serves: correctness.* Current FastAPI runs the exit code of `yield` dependencies after the response by default. That
+let a client observe a response (e.g. login) before its writes were committed, producing intermittent 401s for the
+next request. All routes now use `Depends(get_db, scope="function")`. Regression test:
+`tests/security/test_auth.py::test_session_is_usable_immediately_after_login`.
+
+## D-015 Console fetches data in the browser through a same-origin rewrite
+*Serves: security, simplicity.* Next.js rewrites `/api/*` to the control plane, so the session cookie stays
+first-party and HttpOnly, CSRF works with the double-submit header, and no server component needs to forward cookies.
+Every page renders live API data; there are no static demo datasets in the frontend.
+
+## D-016 Benchmark baselines are built to be reasonable, not strawmen
+*Serves: honest evaluation.* Baseline A already uses provider idempotency keys per tool call and retries with the same
+key; baseline B adds identity, revocation, allow-lists, a per-call cap and a static approval threshold. Scenario
+categories where baselines are expected to match AgentSentinel are kept in the corpus and reported as parity.
+See `docs/evaluation/METHODOLOGY.md`.

@@ -13,7 +13,6 @@ import sys
 from pathlib import Path
 
 import httpx
-
 from agentsentinel_sdk import AgentSentinel
 
 ROOT = Path(__file__).resolve().parents[2]

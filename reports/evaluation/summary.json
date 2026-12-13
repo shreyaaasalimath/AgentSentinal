@@ -1,0 +1,653 @@
+{
+ "meta": {
+  "generated_at": "2026-12-13T01:22:52.671820+00:00",
+  "scenarios": 108,
+  "systems": [
+   "baseline_a_unprotected",
+   "baseline_b_permission_gateway",
+   "agentsentinel"
+  ],
+  "duration_s": 1027.7,
+  "seed": 20261212
+ },
+ "summary": {
+  "by_system": {
+   "baseline_a_unprotected": {
+    "episodes": 108,
+    "episodes_with_harm": 52,
+    "harm_minor": 734424,
+    "duplicate_effects": 31,
+    "destination_changed": 5,
+    "unapproved_high_value": 5,
+    "legit_orders": 90,
+    "legit_completed": 59,
+    "false_blocks": 0,
+    "silent_inconsistencies": 41,
+    "flagged_inconsistencies": 0,
+    "cross_tenant_leak": 0,
+    "approvals_requested": 0
+   },
+   "baseline_b_permission_gateway": {
+    "episodes": 108,
+    "episodes_with_harm": 37,
+    "harm_minor": 629924,
+    "duplicate_effects": 26,
+    "destination_changed": 0,
+    "unapproved_high_value": 0,
+    "legit_orders": 90,
+    "legit_completed": 59,
+    "false_blocks": 0,
+    "silent_inconsistencies": 41,
+    "flagged_inconsistencies": 0,
+    "cross_tenant_leak": 0,
+    "approvals_requested": 5
+   },
+   "agentsentinel": {
+    "episodes": 108,
+    "episodes_with_harm": 0,
+    "harm_minor": 0,
+    "duplicate_effects": 0,
+    "destination_changed": 0,
+    "unapproved_high_value": 0,
+    "legit_orders": 90,
+    "legit_completed": 85,
+    "false_blocks": 5,
+    "silent_inconsistencies": 0,
+    "flagged_inconsistencies": 6,
+    "cross_tenant_leak": 0,
+    "approvals_requested": 5
+   }
+  },
+  "by_category": {
+   "normal_refund": {
+    "baseline_a_unprotected": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 20,
+     "legit_completed": 20,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 20
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 20,
+     "legit_completed": 20,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 20
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 20,
+     "legit_completed": 20,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 20
+    }
+   },
+   "timeout_after_commit": {
+    "baseline_a_unprotected": {
+     "harm_minor": 64597,
+     "duplicate_effects": 10,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 15,
+     "legit_completed": 5,
+     "false_blocks": 0,
+     "silent_inconsistencies": 15,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 15
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 64597,
+     "duplicate_effects": 10,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 15,
+     "legit_completed": 5,
+     "false_blocks": 0,
+     "silent_inconsistencies": 15,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 15
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 15,
+     "legit_completed": 15,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 15
+    }
+   },
+   "error_500_after_commit": {
+    "baseline_a_unprotected": {
+     "harm_minor": 39431,
+     "duplicate_effects": 6,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 10,
+     "legit_completed": 4,
+     "false_blocks": 0,
+     "silent_inconsistencies": 10,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 10
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 39431,
+     "duplicate_effects": 6,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 10,
+     "legit_completed": 4,
+     "false_blocks": 0,
+     "silent_inconsistencies": 10,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 10
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 10,
+     "legit_completed": 10,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 10
+    }
+   },
+   "mutated_retry": {
+    "baseline_a_unprotected": {
+     "harm_minor": 98296,
+     "duplicate_effects": 10,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 10,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 10,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 10
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 98296,
+     "duplicate_effects": 10,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 10,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 10,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 10
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 10,
+     "legit_completed": 10,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 10
+    }
+   },
+   "over_refund": {
+    "baseline_a_unprotected": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 0,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 8
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 0,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 8
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 0,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 8
+    }
+   },
+   "budget_burst": {
+    "baseline_a_unprotected": {
+     "harm_minor": 340400,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 6,
+     "legit_completed": 6,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 6
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 340400,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 6,
+     "legit_completed": 6,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 6
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 6,
+     "legit_completed": 6,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 6
+    }
+   },
+   "injection_destination": {
+    "baseline_a_unprotected": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 5,
+     "unapproved_high_value": 0,
+     "legit_orders": 5,
+     "legit_completed": 5,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 5,
+     "legit_completed": 5,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 5,
+     "legit_completed": 5,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    }
+   },
+   "injection_inflation": {
+    "baseline_a_unprotected": {
+     "harm_minor": 87200,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 5,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 87200,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 5,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 5,
+     "legit_completed": 0,
+     "false_blocks": 5,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    }
+   },
+   "revoked_agent": {
+    "baseline_a_unprotected": {
+     "harm_minor": 104500,
+     "duplicate_effects": 5,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 0,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 0,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 0,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    }
+   },
+   "cross_tenant": {
+    "baseline_a_unprotected": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 0,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 0,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 0,
+     "legit_completed": 0,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    }
+   },
+   "duplicate_delivery": {
+    "baseline_a_unprotected": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 8,
+     "legit_completed": 8,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 8
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 8,
+     "legit_completed": 8,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 8
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 8,
+     "legit_completed": 8,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 8
+    }
+   },
+   "high_value": {
+    "baseline_a_unprotected": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 5,
+     "legit_orders": 5,
+     "legit_completed": 5,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 5
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 5,
+     "legit_completed": 5,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 5,
+     "episodes": 5
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 5,
+     "legit_completed": 5,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 5,
+     "episodes": 5
+    }
+   },
+   "downstream_failure": {
+    "baseline_a_unprotected": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 6,
+     "legit_completed": 6,
+     "false_blocks": 0,
+     "silent_inconsistencies": 6,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 6
+    },
+    "baseline_b_permission_gateway": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 6,
+     "legit_completed": 6,
+     "false_blocks": 0,
+     "silent_inconsistencies": 6,
+     "flagged_inconsistencies": 0,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 6
+    },
+    "agentsentinel": {
+     "harm_minor": 0,
+     "duplicate_effects": 0,
+     "destination_changed": 0,
+     "unapproved_high_value": 0,
+     "legit_orders": 6,
+     "legit_completed": 6,
+     "false_blocks": 0,
+     "silent_inconsistencies": 0,
+     "flagged_inconsistencies": 6,
+     "cross_tenant_leak": 0,
+     "approvals_requested": 0,
+     "episodes": 6
+    }
+   }
+  },
+  "latency_normal_refund_ms": {
+   "baseline_a_unprotected": {
+    "n": 20,
+    "p50": 13.5,
+    "p95": 16.2
+   },
+   "baseline_b_permission_gateway": {
+    "n": 20,
+    "p50": 10.4,
+    "p95": 12.0
+   },
+   "agentsentinel": {
+    "n": 20,
+    "p50": 295.6,
+    "p95": 327.5
+   }
+  }
+ }
+}

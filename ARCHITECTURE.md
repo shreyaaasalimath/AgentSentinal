@@ -136,3 +136,20 @@ See `docs/architecture/DATABASE.md` (generated from models) for every table. Key
 Per tenant (and overridable per agent): **enforce** (decisions applied), **shadow** (decision recorded, action
 executed as a permission-only gateway would — for rollout measurement), **simulate** (decision + simulation only,
 nothing executed).
+
+## 6. Console and SDK surfaces
+* **Console** (`apps/web`, Next.js 16): 29 routes. Operate (overview, operations, approvals, recovery, intents, exposure),
+  Govern (agents, policies, twin, simulator, dependency graph, connectors), Investigate (incidents with replay, evidence
+  ledger), Organization (settings incl. emergency stop and privacy requests, team, test-mode billing, developers,
+  onboarding). Pages fetch live data from the API through a same-origin rewrite (D-015).
+* **Agent surfaces**: REST `/v1/actions`, `/v1/operations/{id}`, `/v1/tools`; MCP Streamable HTTP at `/mcp`; Python and
+  TypeScript SDKs (safe retries with a stable `request_id`); MCP stdio bridge for local MCP clients.
+
+## 7. Deployment
+* Local: `make setup dev seed` (Postgres and OPA in Docker; Python services and gateway as processes).
+* Containers: `docker compose --profile app up --build` (images from `infrastructure/docker/python.Dockerfile`,
+  `services/gateway/Dockerfile`, `apps/web/Dockerfile`).
+* Kubernetes: `infrastructure/kubernetes/helm/agentsentinel` (API with migration init container, worker, gateway, web,
+  OPA, optional simulators; non-root, read-only root FS, NetworkPolicy for OPA, PDB). External PostgreSQL.
+* AWS prerequisites: `infrastructure/terraform/aws` (ECR, encrypted Multi-AZ RDS PostgreSQL, Secrets Manager).
+* CI: `.github/workflows/ci.yml` (lint, Rego, unit/scenario/property/security tests, Go, web build, images).

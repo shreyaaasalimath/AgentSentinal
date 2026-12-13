@@ -23,3 +23,20 @@
 - Performance numbers exist only where reports/benchmarks contain measured raw data from this repository.
 - The worker uses PostgreSQL leases (SKIP LOCKED). Lease expiry after a crash delays recovery by up to `AS_WORKER_LEASE_S`.
 - Email delivery (invitations) is not implemented in local mode; tokens are shown once in the API response.
+
+## Performance
+- **The p95 < 50 ms decision-latency target is not met.** Measured on a 4 vCPU container with Postgres, OPA, providers,
+  API, worker, gateway and load generator co-located: decision dry-run p50 58.6 ms / p95 71.8 ms at concurrency 1,
+  degrading to ~1.4 s p95 at concurrency 32 (reports/benchmarks/REPORT.md). Likely limiters (not yet proven by
+  profiling at load): the per-tenant ledger hash-chain lock serialises writes, synchronous DB/HTTP I/O in a 2-worker
+  uvicorn, and resource contention from co-location. OPA itself is p50 3 ms.
+- The evaluation lab run predates the decision-path optimisations; its latency column reflects the older code.
+
+## Deployment and operations
+- Helm chart and Terraform module were written but **not linted or validated** (`helm`/`terraform` unavailable in the
+  build environment). Container images build from the Dockerfiles; they have not been deployed to a cluster.
+- Connector configuration saved in the console is stored but **not yet read by the runtime**, which always uses the
+  local simulators (docs/guides/CONNECTORS.md).
+- The JWKS endpoint publishes a single signing key; rotation is a restart with a new key, so tokens issued under the
+  old key fail until reissued (docs/runbooks/KEY_ROTATION.md).
+- The browser smoke test checks that pages load and render live data; it does not exercise every form action.

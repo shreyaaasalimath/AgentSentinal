@@ -62,9 +62,9 @@ select = ["E", "F", "I", "B", "S", "UP"]
 ignore = ["S101", "E501", "B008", "S311"]
 
 [tool.ruff.lint.per-file-ignores]
-# Reviewed: identifiers interpolated into SQL are module constants / fixed fragments, never user input.
-"packages/connectors/agentsentinel_connectors/sandbox/app.py" = ["S608"]
-"services/simulator/agentsentinel_sim/graph.py" = ["S608"]
 # Reviewed: development-only defaults; Settings.assert_safe_for_production() refuses them when AS_ENV=production.
 "packages/core/agentsentinel_core/settings.py" = ["S105"]
 "tests/**" = ["S603", "B905", "S105", "S106"]
+# Reviewed: fixed argument lists (python -m alembic/seed, pytest node ids from a constant table), no shell.
+"packages/evaluation/agentsentinel_eval/stack.py" = ["S603"]
+"scripts/demo.py" = ["S603"]

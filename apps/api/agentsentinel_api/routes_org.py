@@ -65,7 +65,7 @@ class Strict(BaseModel):
 
 # --------------------------------------------------------------------------- organisation settings
 @router.get("/org")
-def org(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def org(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     s = dict(p.tenant.settings or {})
     s.pop("integration_key_hash", None)
     return {"tenant": {**dump(p.tenant), "settings": s}, "role": p.role, "permissions": sorted(PERMS.get(p.role, set()))}
@@ -82,7 +82,7 @@ class SettingsIn(Strict):
 
 @router.patch("/org/settings")
 def update_settings(body: SettingsIn, p: Principal = Depends(require("settings.write")),
-                    db: Session = Depends(get_db)) -> dict[str, Any]:
+                    db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     t = db.execute(select(Tenant).where(Tenant.id == p.tenant.id).with_for_update()).scalar_one()
     changes = body.model_dump(exclude_none=True)
     if "mode" in changes:
@@ -101,7 +101,7 @@ class EmergencyIn(Strict):
 
 
 @router.post("/org/emergency-stop")
-def emergency_stop(body: EmergencyIn, p: Principal = Depends(require("emergency")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def emergency_stop(body: EmergencyIn, p: Principal = Depends(require("emergency")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     """Tenant-wide kill switch: new consequential actions are denied and queued executions are not started.
     Effects that already reached a provider are not undone; they continue through verification/reconciliation."""
     t = db.execute(select(Tenant).where(Tenant.id == p.tenant.id).with_for_update()).scalar_one()
@@ -118,7 +118,7 @@ class IntegrationKeyOut(BaseModel):
 
 
 @router.post("/org/integration-key")
-def rotate_integration_key(p: Principal = Depends(require("settings.write")), db: Session = Depends(get_db)) -> IntegrationKeyOut:
+def rotate_integration_key(p: Principal = Depends(require("settings.write")), db: Session = Depends(get_db, scope="function")) -> IntegrationKeyOut:
     key = "as_int_" + secrets.token_urlsafe(32)
     t = db.execute(select(Tenant).where(Tenant.id == p.tenant.id).with_for_update()).scalar_one()
     t.settings = {**(t.settings or {}), "integration_key_hash": hash_token(key)}
@@ -128,7 +128,7 @@ def rotate_integration_key(p: Principal = Depends(require("settings.write")), db
 
 # --------------------------------------------------------------------------- team
 @router.get("/team")
-def team(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def team(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     rows = db.execute(select(Membership, User).join(User, User.id == Membership.user_id)
                       .where(Membership.tenant_id == p.tenant.id)).all()
     inv = db.execute(select(Invitation).where(Invitation.tenant_id == p.tenant.id, Invitation.accepted_at.is_(None))).scalars()
@@ -144,7 +144,7 @@ class InviteIn(Strict):
 
 
 @router.post("/team/invitations")
-def invite(body: InviteIn, p: Principal = Depends(require("team.write")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def invite(body: InviteIn, p: Principal = Depends(require("team.write")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     if body.role not in PERMS:
         raise HTTPException(400, {"code": "UNKNOWN_ROLE"})
     if body.role == "owner" and p.role != "owner":
@@ -166,7 +166,7 @@ class RoleIn(Strict):
 
 @router.patch("/team/members/{user_id}")
 def change_role(user_id: uuid.UUID, body: RoleIn, p: Principal = Depends(require("team.write")),
-                db: Session = Depends(get_db)) -> dict[str, Any]:
+                db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     if body.role not in PERMS:
         raise HTTPException(400, {"code": "UNKNOWN_ROLE"})
     m = db.execute(select(Membership).where(Membership.tenant_id == p.tenant.id, Membership.user_id == user_id)
@@ -188,7 +188,7 @@ def change_role(user_id: uuid.UUID, body: RoleIn, p: Principal = Depends(require
 
 
 @router.delete("/team/members/{user_id}")
-def remove_member(user_id: uuid.UUID, p: Principal = Depends(require("team.write")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def remove_member(user_id: uuid.UUID, p: Principal = Depends(require("team.write")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     m = db.execute(select(Membership).where(Membership.tenant_id == p.tenant.id, Membership.user_id == user_id)).scalar_one_or_none()
     if m is None:
         raise HTTPException(404)
@@ -201,7 +201,7 @@ def remove_member(user_id: uuid.UUID, p: Principal = Depends(require("team.write
 
 # --------------------------------------------------------------------------- billing (test mode only)
 @router.get("/billing")
-def billing(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def billing(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     sub = db.get(Subscription, p.tenant.id)
     period = datetime.now(UTC).strftime("%Y-%m")
     usage = dict(db.execute(select(UsageCounter.metric, UsageCounter.quantity).where(
@@ -225,7 +225,7 @@ class PlanIn(Strict):
 
 
 @router.post("/billing/plan")
-def change_plan(body: PlanIn, p: Principal = Depends(require("settings.write")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def change_plan(body: PlanIn, p: Principal = Depends(require("settings.write")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     if p.role != "owner":
         raise HTTPException(403, {"code": "ONLY_OWNER_CAN_CHANGE_PLAN"})
     if body.plan not in PLANS:
@@ -240,7 +240,7 @@ def change_plan(body: PlanIn, p: Principal = Depends(require("settings.write")),
 
 
 @router.post("/billing/invoices/preview")
-def invoice_preview(p: Principal = Depends(require("settings.write")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def invoice_preview(p: Principal = Depends(require("settings.write")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     b = billing(p, db)
     plan = PLANS[b["plan"]] if b["plan"] in PLANS else PLANS["developer"]
     lines = [{"description": f"{plan['name']} plan", "amount_minor": plan["price_minor"]}]
@@ -260,7 +260,7 @@ class DataReqIn(Strict):
 
 
 @router.post("/data-requests")
-def data_request(body: DataReqIn, p: Principal = Depends(require("settings.write")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def data_request(body: DataReqIn, p: Principal = Depends(require("settings.write")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     details: dict[str, Any] = {"subject_ref": body.subject_ref}
     if body.kind == "export":
         ops = db.execute(select(Operation).where(Operation.tenant_id == p.tenant.id)).scalars().all()
@@ -291,7 +291,7 @@ def data_request(body: DataReqIn, p: Principal = Depends(require("settings.write
 
 
 @router.get("/data-requests")
-def data_requests(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+def data_requests(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> list[dict[str, Any]]:
     return [dump(r) for r in db.execute(select(AuditExport).where(AuditExport.tenant_id == p.tenant.id)
                                         .order_by(AuditExport.created_at.desc())).scalars()]
 
@@ -307,7 +307,7 @@ class ConnectorCfgIn(Strict):
 
 @router.put("/connectors/config")
 def set_connector(body: ConnectorCfgIn, p: Principal = Depends(require("connectors.write")),
-                  db: Session = Depends(get_db)) -> dict[str, Any]:
+                  db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     if body.secret_ref and (body.secret_ref.startswith("sk_") or len(body.secret_ref) > 64):
         raise HTTPException(400, {"code": "SECRET_VALUES_NOT_ACCEPTED", "detail": "Provide the name of a secret, not its value."})
     db.execute(pg_insert(ConnectorConfig).values(tenant_id=p.tenant.id, connector_key=body.connector_key,

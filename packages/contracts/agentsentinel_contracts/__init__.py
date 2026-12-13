@@ -10,7 +10,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 
 PROTOCOL_VERSION = "agentsentinel.action.v1"
 
@@ -32,7 +32,7 @@ class DecisionOutcome(StrEnum):
 
 
 class Money(Strict):
-    value_minor: int = Field(ge=0, le=10**12)
+    value_minor: StrictInt = Field(ge=0, le=10**12)  # integer minor units only: "100" and 100.0 are rejected
     currency: Currency
 
 

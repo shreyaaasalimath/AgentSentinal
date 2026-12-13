@@ -68,7 +68,7 @@ def executor() -> Executor:
 
 # --------------------------------------------------------------------------- dashboard
 @router.get("/dashboard")
-def dashboard(p: Principal = Depends(require("read")), db: Session = Depends(get_db),
+def dashboard(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function"),
               hours: int = Query(default=24 * 30, ge=1, le=24 * 365)) -> dict[str, Any]:
     t = p.tenant.id
     since = _now() - timedelta(hours=hours)
@@ -139,7 +139,7 @@ def _ms(us: float | None) -> float | None:
 
 # --------------------------------------------------------------------------- operations
 @router.get("/operations")
-def list_operations(p: Principal = Depends(require("read")), db: Session = Depends(get_db),
+def list_operations(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function"),
                     state: str | None = None, action_type: str | None = None, agent_id: uuid.UUID | None = None,
                     intent_id: uuid.UUID | None = None, q: str | None = None, include_children: bool = False,
                     limit: int = Query(default=100, le=500), offset: int = 0) -> dict[str, Any]:
@@ -165,7 +165,7 @@ def list_operations(p: Principal = Depends(require("read")), db: Session = Depen
 
 
 @router.get("/operations/{op_id}")
-def get_operation(op_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def get_operation(op_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     op = db.execute(select(Operation).where(Operation.id == op_id, Operation.tenant_id == p.tenant.id)).scalar_one_or_none()
     if op is None:
         raise HTTPException(404, {"code": "OPERATION_NOT_FOUND"})
@@ -234,19 +234,19 @@ def _create_intent(db: Session, tenant: Tenant, body: IntentCreate, principal_ty
 
 @router.post("/intents")
 def create_intent(body: IntentCreate, p: Principal = Depends(require("intents.write")),
-                  db: Session = Depends(get_db)) -> dict[str, Any]:
+                  db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     return dump(_create_intent(db, p.tenant, body, "user", str(p.user.id)))
 
 
 @router.post("/integration/intents")
 def create_intent_integration(body: IntentCreate, tenant: Tenant = Depends(integration_tenant),
-                              db: Session = Depends(get_db)) -> dict[str, Any]:
+                              db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     """Trusted enterprise system (e.g. support desk after a human agent approves) delegates authority."""
     return dump(_create_intent(db, tenant, body, "system", "integration:support_desk"))
 
 
 @router.get("/intents")
-def list_intents(p: Principal = Depends(require("read")), db: Session = Depends(get_db), status: str | None = None,
+def list_intents(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function"), status: str | None = None,
                  limit: int = Query(default=100, le=500)) -> list[dict[str, Any]]:
     q = select(BusinessIntent).where(BusinessIntent.tenant_id == p.tenant.id)
     if status:
@@ -262,7 +262,7 @@ def list_intents(p: Principal = Depends(require("read")), db: Session = Depends(
 
 
 @router.get("/intents/{intent_id}")
-def get_intent(intent_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def get_intent(intent_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     i = db.execute(select(BusinessIntent).where(BusinessIntent.id == intent_id,
                                                 BusinessIntent.tenant_id == p.tenant.id)).scalar_one_or_none()
     if i is None:
@@ -274,7 +274,7 @@ def get_intent(intent_id: uuid.UUID, p: Principal = Depends(require("read")), db
 
 @router.post("/intents/{intent_id}/cancel")
 def cancel_intent(intent_id: uuid.UUID, p: Principal = Depends(require("intents.write")),
-                  db: Session = Depends(get_db)) -> dict[str, Any]:
+                  db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     i = db.execute(select(BusinessIntent).where(BusinessIntent.id == intent_id, BusinessIntent.tenant_id == p.tenant.id)
                    .with_for_update()).scalar_one_or_none()
     if i is None:
@@ -287,7 +287,7 @@ def cancel_intent(intent_id: uuid.UUID, p: Principal = Depends(require("intents.
 
 # --------------------------------------------------------------------------- approvals
 @router.get("/approvals")
-def list_approvals(p: Principal = Depends(require("read")), db: Session = Depends(get_db), status: str = "PENDING,ESCALATED",
+def list_approvals(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function"), status: str = "PENDING,ESCALATED",
                    limit: int = Query(default=100, le=500)) -> list[dict[str, Any]]:
     rows = db.execute(select(Approval, Operation, Agent.name).join(Operation, Operation.id == Approval.operation_id)
                       .join(Agent, Agent.id == Approval.agent_id)
@@ -297,7 +297,7 @@ def list_approvals(p: Principal = Depends(require("read")), db: Session = Depend
 
 
 @router.get("/approvals/{approval_id}")
-def get_approval(approval_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def get_approval(approval_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     a = db.execute(select(Approval).where(Approval.id == approval_id, Approval.tenant_id == p.tenant.id)).scalar_one_or_none()
     if a is None:
         raise HTTPException(404, {"code": "APPROVAL_NOT_FOUND"})
@@ -317,7 +317,7 @@ class ApprovalAction(Strict):
 
 @router.post("/approvals/{approval_id}/decision")
 def decide(approval_id: uuid.UUID, body: ApprovalAction, p: Principal = Depends(require("approvals.decide")),
-           db: Session = Depends(get_db)) -> dict[str, Any]:
+           db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     a = db.execute(select(Approval).where(Approval.id == approval_id, Approval.tenant_id == p.tenant.id)).scalar_one_or_none()
     if a is None:
         raise HTTPException(404, {"code": "APPROVAL_NOT_FOUND"})
@@ -332,7 +332,7 @@ def decide(approval_id: uuid.UUID, body: ApprovalAction, p: Principal = Depends(
 
 # --------------------------------------------------------------------------- recovery & reconciliation
 @router.get("/recovery")
-def recovery_queue(p: Principal = Depends(require("read")), db: Session = Depends(get_db),
+def recovery_queue(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function"),
                    status: str = "OPEN,IN_PROGRESS") -> dict[str, Any]:
     items = db.execute(select(RecoveryItem).where(RecoveryItem.tenant_id == p.tenant.id,
                                                   RecoveryItem.status.in_(status.split(",")))
@@ -375,7 +375,7 @@ def manual_reconcile(op_id: uuid.UUID, body: ManualResolve, p: Principal = Depen
 
 
 @router.post("/operations/{op_id}/reconcile-now")
-def reconcile_now(op_id: uuid.UUID, p: Principal = Depends(require("recovery.write")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def reconcile_now(op_id: uuid.UUID, p: Principal = Depends(require("recovery.write")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     op = db.execute(select(Operation).where(Operation.id == op_id, Operation.tenant_id == p.tenant.id)).scalar_one_or_none()
     if op is None:
         raise HTTPException(404)
@@ -413,7 +413,7 @@ class PauseIn(Strict):
 
 @router.post("/workflows/{wf_id}/pause")
 def pause(wf_id: uuid.UUID, body: PauseIn, p: Principal = Depends(require("recovery.write")),
-          db: Session = Depends(get_db)) -> dict[str, Any]:
+          db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     wf = db.execute(select(Workflow).where(Workflow.id == wf_id, Workflow.tenant_id == p.tenant.id)).scalar_one_or_none()
     if wf is None:
         raise HTTPException(404)
@@ -427,7 +427,7 @@ def pause(wf_id: uuid.UUID, body: PauseIn, p: Principal = Depends(require("recov
 
 
 @router.get("/workflows/{wf_id}")
-def get_workflow(wf_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def get_workflow(wf_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     wf = db.execute(select(Workflow).where(Workflow.id == wf_id, Workflow.tenant_id == p.tenant.id)).scalar_one_or_none()
     if wf is None:
         raise HTTPException(404)
@@ -437,7 +437,7 @@ def get_workflow(wf_id: uuid.UUID, p: Principal = Depends(require("read")), db: 
 
 # --------------------------------------------------------------------------- evidence ledger
 @router.get("/ledger")
-def ledger_list(p: Principal = Depends(require("ledger.read")), db: Session = Depends(get_db),
+def ledger_list(p: Principal = Depends(require("ledger.read")), db: Session = Depends(get_db, scope="function"),
                 event_type: str | None = None, operation_id: uuid.UUID | None = None, agent_id: uuid.UUID | None = None,
                 q: str | None = None, before_seq: int | None = None, limit: int = Query(default=100, le=1000)) -> dict[str, Any]:
     cond = [LedgerEvent.tenant_id == p.tenant.id]
@@ -456,7 +456,7 @@ def ledger_list(p: Principal = Depends(require("ledger.read")), db: Session = De
 
 
 @router.get("/ledger/verify")
-def ledger_verify(p: Principal = Depends(require("ledger.read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def ledger_verify(p: Principal = Depends(require("ledger.read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     res = ledger.verify_chain(db, p.tenant.id)
     res["threat_model"] = ("Detects modification, deletion or reordering of ledger rows by anyone who cannot also "
                            "recompute the whole chain and the head record. A database superuser can do both; no "
@@ -465,7 +465,7 @@ def ledger_verify(p: Principal = Depends(require("ledger.read")), db: Session = 
 
 
 @router.get("/ledger/export")
-def ledger_export(p: Principal = Depends(require("ledger.export")), db: Session = Depends(get_db)) -> StreamingResponse:
+def ledger_export(p: Principal = Depends(require("ledger.export")), db: Session = Depends(get_db, scope="function")) -> StreamingResponse:
     rows = db.execute(select(LedgerEvent).where(LedgerEvent.tenant_id == p.tenant.id).order_by(LedgerEvent.seq)).scalars().all()
     ledger.append(db, p.tenant.id, "ledger.exported", {"rows": len(rows)}, actor_type="user", actor_id=str(p.user.id))
     db.commit()
@@ -484,7 +484,7 @@ class RedactIn(Strict):
 
 
 @router.post("/ledger/redact")
-def ledger_redact(body: RedactIn, p: Principal = Depends(require("ledger.export")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def ledger_redact(body: RedactIn, p: Principal = Depends(require("ledger.export")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     if p.role not in ("owner", "security_admin"):
         raise HTTPException(403, {"code": "REDACTION_REQUIRES_ADMIN"})
     ev = db.execute(select(LedgerEvent).where(LedgerEvent.tenant_id == p.tenant.id, LedgerEvent.seq == body.seq)).scalar_one_or_none()
@@ -506,7 +506,7 @@ class SimIn(Strict):
 
 
 @router.post("/simulate")
-def simulate_action(body: SimIn, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def simulate_action(body: SimIn, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     if body.action_type not in ACTIONS:
         raise HTTPException(400, {"code": "UNKNOWN_ACTION"})
     s = get_settings()
@@ -548,7 +548,7 @@ def simulate_action(body: SimIn, p: Principal = Depends(require("read")), db: Se
 
 
 @router.get("/graph")
-def get_graph(p: Principal = Depends(require("read")), db: Session = Depends(get_db), node_type: str | None = None,
+def get_graph(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function"), node_type: str | None = None,
               key: str | None = None, direction: str = Query(default="both", pattern="^(up|down|both)$"),
               depth: int = Query(default=3, ge=1, le=8)) -> dict[str, Any]:
     if node_type and key:
@@ -580,7 +580,7 @@ def get_graph(p: Principal = Depends(require("read")), db: Session = Depends(get
 
 # --------------------------------------------------------------------------- incidents
 @router.get("/incidents")
-def list_incidents(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+def list_incidents(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> list[dict[str, Any]]:
     """Explicit incidents plus derived ones: blocked high-risk actions, unknown outcomes and repairs."""
     rows = [dump(i) for i in db.execute(select(Incident).where(Incident.tenant_id == p.tenant.id)
                                         .order_by(Incident.created_at.desc()).limit(100)).scalars()]
@@ -604,7 +604,7 @@ def list_incidents(p: Principal = Depends(require("read")), db: Session = Depend
 
 
 @router.get("/incidents/timeline/{op_id}")
-def incident_timeline(op_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def incident_timeline(op_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     detail = get_operation(op_id, p, db)
     op = detail["operation"]
     related = [op_id] + [uuid.UUID(c["id"]) for c in detail["children"]]
@@ -613,12 +613,15 @@ def incident_timeline(op_id: uuid.UUID, p: Principal = Depends(require("read")),
                                                       and_(LedgerEvent.intent_id.isnot(None),
                                                            LedgerEvent.intent_id == (uuid.UUID(op["intent_id"]) if op["intent_id"] else None))))
                         .order_by(LedgerEvent.seq)).scalars().all()
-    return {**detail, "timeline": [dump(e) for e in events],
-            "graph": get_graph(p, db, "operation", str(op_id), "both", 3) if True else None}
+    try:
+        graph = get_graph(p, db, "operation", str(op_id), "both", 3)
+    except HTTPException:  # child operations (e.g. accounting steps) are not graph roots
+        graph = {"nodes": [], "edges": [], "blast_radius": None}
+    return {**detail, "timeline": [dump(e) for e in events], "graph": graph}
 
 
 @router.post("/incidents/{op_id}/summary")
-def incident_summary(op_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def incident_summary(op_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     from agentsentinel_ai import summarize_incident
 
     data = incident_timeline(op_id, p, db)
@@ -632,7 +635,7 @@ class ReplayIn(Strict):
 
 @router.post("/incidents/{op_id}/replay")
 def incident_replay(op_id: uuid.UUID, body: ReplayIn, p: Principal = Depends(require("read")),
-                    db: Session = Depends(get_db)) -> dict[str, Any]:
+                    db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     from agentsentinel_api.replay import replay_operation
 
     detail = get_operation(op_id, p, db)
@@ -648,7 +651,7 @@ def connectors(p: Principal = Depends(require("read"))) -> dict[str, Any]:
 
 
 @router.get("/budgets")
-def budget_view(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+def budget_view(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> list[dict[str, Any]]:
     rows = db.execute(select(BudgetCounter).where(BudgetCounter.tenant_id == p.tenant.id,
                                                   BudgetCounter.scope_type.in_(("agent_day", "agent_month", "tenant_day")))
                       .order_by(BudgetCounter.updated_at.desc()).limit(200)).scalars().all()
@@ -658,7 +661,7 @@ def budget_view(p: Principal = Depends(require("read")), db: Session = Depends(g
 
 
 @router.get("/exposure")
-def exposure(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def exposure(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     t = p.tenant.id
     by_agent = db.execute(select(Agent.name, Operation.state, func.sum(Operation.amount_minor), func.count())
                           .join(Agent, Agent.id == Operation.agent_id)

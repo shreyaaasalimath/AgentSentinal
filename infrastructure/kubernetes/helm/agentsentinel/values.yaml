@@ -1,0 +1,50 @@
+# Images are built from this repository (infrastructure/docker/python.Dockerfile, services/gateway/Dockerfile, apps/web/Dockerfile).
+image:
+  registry: ""            # e.g. 123456789012.dkr.ecr.us-east-1.amazonaws.com/
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+  python: agentsentinel-python
+  gateway: agentsentinel-gateway
+  web: agentsentinel-web   # build with --build-arg AS_API_INTERNAL_URL=http://<release>-api:8000
+
+env: production
+
+# PostgreSQL is external (managed service recommended). The URL comes from a Secret you create.
+database:
+  existingSecret: agentsentinel-db          # key: url
+# Application secrets (secret_key, gateway_hmac_key, webhook_secret, agent_secret_pepper).
+appSecrets:
+  existingSecret: agentsentinel-app
+
+opa:
+  image: openpolicyagent/opa:1.23.0
+  replicas: 2
+
+api:
+  replicas: 2
+  resources: { requests: { cpu: 250m, memory: 384Mi }, limits: { memory: 768Mi } }
+worker:
+  replicas: 2            # jobs are leased with SKIP LOCKED; replicas are safe
+  resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
+gateway:
+  replicas: 2
+  ratePerSec: 50
+  burst: 100
+  resources: { requests: { cpu: 100m, memory: 64Mi }, limits: { memory: 128Mi } }
+web:
+  replicas: 2
+  resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 384Mi } }
+
+# The sandbox provider simulator (payments, accounting, CRM, support, notifications). It is the only
+# connector backend verified in this build; keep it for demos and pilots until real connectors are configured.
+providers:
+  enabled: true
+  replicas: 1
+  resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 384Mi } }
+
+ingress:
+  enabled: false
+  className: nginx
+  host: agentsentinel.example.com
+  gatewayHost: gateway.agentsentinel.example.com
+  tls: []

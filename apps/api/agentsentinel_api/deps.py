@@ -58,7 +58,7 @@ class Principal:
 
 
 def current_principal(request: Request, as_session: str | None = Cookie(default=None),
-                      x_csrf_token: str | None = Header(default=None), db: Session = Depends(get_db)) -> Principal:
+                      x_csrf_token: str | None = Header(default=None), db: Session = Depends(get_db, scope="function")) -> Principal:
     if not as_session:
         raise HTTPException(401, {"code": "NOT_AUTHENTICATED"})
     sess = db.execute(select(UserSession).where(UserSession.token_hash == hash_token(as_session))).scalar_one_or_none()
@@ -104,7 +104,7 @@ async def gateway_claims(request: Request, x_as_claims: str = Header(default="")
         raise HTTPException(401, {"code": "GATEWAY_CLAIMS_INVALID"}) from e
 
 
-def integration_tenant(x_as_integration_key: str = Header(default=""), db: Session = Depends(get_db)) -> Tenant:
+def integration_tenant(x_as_integration_key: str = Header(default=""), db: Session = Depends(get_db, scope="function")) -> Tenant:
     """Trusted enterprise backend (e.g. the support platform after a human agent approves a case) creating intents."""
     if not x_as_integration_key:
         raise HTTPException(401, {"code": "INTEGRATION_KEY_REQUIRED"})

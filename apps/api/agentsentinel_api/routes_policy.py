@@ -89,7 +89,7 @@ def _get_pv(db: Session, p: Principal, pv_id: uuid.UUID) -> PolicyVersion:
 
 
 @router.get("/policies")
-def list_policies(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def list_policies(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     rows = db.execute(select(PolicyVersion).where(PolicyVersion.tenant_id == p.tenant.id)
                       .order_by(PolicyVersion.version.desc())).scalars().all()
     return {"active_version_id": str(p.tenant.active_policy_version_id) if p.tenant.active_policy_version_id else None,
@@ -108,7 +108,7 @@ class DraftIn(Strict):
 
 
 @router.post("/policies")
-def create_draft(body: DraftIn, p: Principal = Depends(require("policies.draft")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def create_draft(body: DraftIn, p: Principal = Depends(require("policies.draft")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     if not (p.can("policies.draft") or p.can("policies.write")):
         raise HTTPException(403)
     tpl = templates().get(body.template)
@@ -135,7 +135,7 @@ class AiDraftIn(Strict):
 
 
 @router.post("/policies/ai-draft")
-def ai_draft(body: AiDraftIn, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def ai_draft(body: AiDraftIn, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     from agentsentinel_txn.engine import active_policy
 
     _, params, _ = active_policy(db, p.tenant)
@@ -143,7 +143,7 @@ def ai_draft(body: AiDraftIn, p: Principal = Depends(require("read")), db: Sessi
 
 
 @router.post("/policies/{pv_id}/validate")
-def validate(pv_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def validate(pv_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     pv = _get_pv(db, p, pv_id)
     errors = _validate_params(pv.params)
     fatal = [e for e in errors if "(warning)" not in e]
@@ -190,12 +190,12 @@ class TestCaseIn(Strict):
 
 
 @router.get("/policy-tests")
-def list_tests(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+def list_tests(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> list[dict[str, Any]]:
     return [dump(c) for c in db.execute(select(PolicyTestCase).where(PolicyTestCase.tenant_id == p.tenant.id)).scalars()]
 
 
 @router.post("/policy-tests")
-def add_test(body: TestCaseIn, p: Principal = Depends(require("policies.draft")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def add_test(body: TestCaseIn, p: Principal = Depends(require("policies.draft")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     c = PolicyTestCase(tenant_id=p.tenant.id, name=body.name, input=body.input, expected_outcome=body.expected_outcome)
     db.add(c)
     db.flush()
@@ -209,7 +209,7 @@ class PublishIn(Strict):
 
 @router.post("/policies/{pv_id}/publish")
 def publish(pv_id: uuid.UUID, body: PublishIn, p: Principal = Depends(require("policies.publish")),
-            db: Session = Depends(get_db)) -> dict[str, Any]:
+            db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     pv = _get_pv(db, p, pv_id)
     if not (pv.validation or {}).get("ok"):
         raise HTTPException(409, {"code": "POLICY_NOT_VALIDATED"})
@@ -250,7 +250,7 @@ class RollbackIn(Strict):
 
 
 @router.post("/policies/rollback")
-def rollback(body: RollbackIn, p: Principal = Depends(require("policies.publish")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def rollback(body: RollbackIn, p: Principal = Depends(require("policies.publish")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     pv = _get_pv(db, p, body.to_version_id)
     if pv.status not in ("ARCHIVED", "PUBLISHED"):
         raise HTTPException(409, {"code": "ROLLBACK_TARGET_NEVER_PUBLISHED"})
@@ -259,7 +259,7 @@ def rollback(body: RollbackIn, p: Principal = Depends(require("policies.publish"
 
 # --------------------------------------------------------------------------- twin
 @router.get("/twin/datasets")
-def datasets(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+def datasets(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> list[dict[str, Any]]:
     return [dump(d) for d in db.execute(select(HistoricalDataset).where(HistoricalDataset.tenant_id == p.tenant.id)
                                         .order_by(HistoricalDataset.created_at.desc())).scalars()]
 
@@ -273,7 +273,7 @@ class TwinIn(Strict):
 
 
 @router.post("/twin/runs")
-def twin_run(body: TwinIn, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def twin_run(body: TwinIn, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     if not (p.can("twin.run") or p.can("policies.write")):
         raise HTTPException(403, {"code": "FORBIDDEN"})
     ds = db.execute(select(HistoricalDataset).where(HistoricalDataset.id == body.dataset_id,
@@ -311,14 +311,14 @@ def _floats_to_str(o: Any) -> Any:
 
 
 @router.get("/twin/runs")
-def twin_runs(p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+def twin_runs(p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> list[dict[str, Any]]:
     rows = db.execute(select(TwinRun).where(TwinRun.tenant_id == p.tenant.id).order_by(TwinRun.created_at.desc()).limit(50)).scalars()
     return [{**dump(r), "result": {"comparison": {k: v for k, v in r.result.get("comparison", {}).items() if k != "examples"}}}
             for r in rows]
 
 
 @router.get("/twin/runs/{run_id}")
-def twin_get(run_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db)) -> dict[str, Any]:
+def twin_get(run_id: uuid.UUID, p: Principal = Depends(require("read")), db: Session = Depends(get_db, scope="function")) -> dict[str, Any]:
     r = db.execute(select(TwinRun).where(TwinRun.id == run_id, TwinRun.tenant_id == p.tenant.id)).scalar_one_or_none()
     if r is None:
         raise HTTPException(404)

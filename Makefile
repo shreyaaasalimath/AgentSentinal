@@ -28,6 +28,9 @@ seed:             ## Deterministic synthetic data for providers + AgentSentinel 
 	$(PY) -m agentsentinel_connectors.sandbox.seed
 	$(PY) -m agentsentinel_api.seed
 
+demo-data:        ## Populate the console with a realistic mix of synthetic activity (resets data)
+	$(PY) -m scripts.demo_data
+
 demo:             ## Run the narrated scenario demos A-M against the running stack
 	$(PY) -m scripts.demo
 
@@ -41,8 +44,8 @@ test-integration:
 
 test-security:
 	.venv/bin/pytest tests/security -q
-	.venv/bin/bandit -q -r packages services apps -x '*/tests/*' -ll
-	.venv/bin/pip-audit --progress-spinner off || true
+	.venv/bin/bandit -q -r packages services apps -x '*/tests/*,*/node_modules/*' -ll
+	.venv/bin/pip-audit --progress-spinner off --skip-editable
 
 test-rego:
 	docker run --rm -v $$PWD/packages/policy/rego:/rego:ro openpolicyagent/opa:1.23.0 test /rego -v | tail -3

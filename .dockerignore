@@ -1,0 +1,10 @@
+.venv
+**/node_modules
+**/.next
+.run
+.secrets
+.env
+reports
+**/__pycache__
+.git
+services/gateway/bin

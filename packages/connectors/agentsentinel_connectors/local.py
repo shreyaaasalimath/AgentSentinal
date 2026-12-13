@@ -26,6 +26,9 @@ from .base import (
 LOCAL = VerificationLevel.LOCAL_SIMULATOR
 
 
+_READ_POOL = httpx.Client(limits=httpx.Limits(max_connections=64, max_keepalive_connections=32))
+
+
 class _Http:
     def __init__(self, base_url: str, api_key: str, timeout_s: float, breaker: CircuitBreaker):
         self.base = base_url.rstrip("/")
@@ -42,8 +45,11 @@ class _Http:
         h.update(headers or {})
         t0 = time.perf_counter()
         try:
-            r = httpx.request(method, self.base + path, json=json, params=params, headers=h,
-                              timeout=httpx.Timeout(self.timeout, connect=min(self.timeout, 1.0)))
+            # Reads share a pooled client (keep-alive). Mutating calls use a fresh connection so a stale pooled
+            # connection can never turn a write into a spurious unknown outcome.
+            send = _READ_POOL.request if not mutating else httpx.request
+            r = send(method, self.base + path, json=json, params=params, headers=h,
+                     timeout=httpx.Timeout(self.timeout, connect=min(self.timeout, 1.0)))
         except (httpx.ConnectError, httpx.ConnectTimeout) as e:
             self.breaker.record(False)
             # The request never reached the server: safe to retry.

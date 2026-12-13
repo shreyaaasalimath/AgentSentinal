@@ -85,14 +85,16 @@ def _id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:20]}"
 
 
+_TAKE_FAULT_SQL = """UPDATE sandbox.faults SET remaining = remaining - 1
+    WHERE id = (SELECT id FROM sandbox.faults WHERE account=:a AND target=:t AND remaining > 0
+                ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
+    RETURNING id, mode, param_ms"""
+_CLEAR_FAULTS_SQL = "DELETE FROM sandbox.faults"
+assert m.SCHEMA == "sandbox"
+
 def take_fault(s: Session, acct: str, target: str) -> m.Fault | None:
     row = s.execute(
-        text(
-            f"""UPDATE {m.SCHEMA}.faults SET remaining = remaining - 1
-                WHERE id = (SELECT id FROM {m.SCHEMA}.faults WHERE account=:a AND target=:t AND remaining > 0
-                            ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
-                RETURNING id, mode, param_ms"""
-        ),
+        text(_TAKE_FAULT_SQL),
         {"a": acct, "t": target},
     ).first()
     s.commit()
@@ -543,7 +545,7 @@ def add_fault(f: FaultIn, s: Session = Depends(db)) -> dict[str, Any]:
 
 @app.delete("/admin/faults", dependencies=[Depends(admin)])
 def clear_faults(account: str | None = None, s: Session = Depends(db)) -> dict[str, Any]:
-    q = text(f"DELETE FROM {m.SCHEMA}.faults" + (" WHERE account=:a" if account else ""))
+    q = text(_CLEAR_FAULTS_SQL + (" WHERE account=:a" if account else ""))
     s.execute(q, {"a": account} if account else {})
     s.commit()
     return {"ok": True}

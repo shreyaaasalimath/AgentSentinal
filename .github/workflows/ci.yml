@@ -1,0 +1,74 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: agentsentinel, POSTGRES_PASSWORD: agentsentinel_dev_only, POSTGRES_DB: agentsentinel }
+        ports: ["55432:5432"]
+        options: --health-cmd "pg_isready -U agentsentinel" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24" }
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - name: Start OPA
+        run: docker run -d --name opa -p 8181:8181 openpolicyagent/opa:1.23.0 run --server --addr=0.0.0.0:8181
+      - name: Rego unit tests
+        run: docker run --rm -v "$PWD/packages/policy/rego:/rego" openpolicyagent/opa:1.23.0 test /rego -v
+      - name: Migrate, seed and start the stack
+        run: |
+          cp .env.example .env
+          uv run alembic upgrade head
+          bash scripts/dev-restart.sh
+          bash scripts/gateway-restart.sh
+          sleep 5 && curl -fsS localhost:8000/readyz
+      - name: Unit, scenario and property tests
+        run: uv run pytest tests -q
+      - name: Scenario tests through the Go gateway
+        run: AS_GATEWAY_URL=http://127.0.0.1:8080 uv run pytest tests/integration/test_scenarios.py -q
+      - name: Security tests
+        run: uv run pytest tests/security -q
+      - name: Static analysis and dependency audit
+        run: |
+          uv run bandit -q -r apps packages services -x '*/tests/*,*/node_modules/*' -ll
+          uv run pip-audit --skip-editable
+      - if: failure()
+        run: tail -n 200 .run/*.log
+
+  gateway:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: services/gateway } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24" }
+      - run: go vet ./... && go test ./...
+
+  web-and-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm ci && npm audit --omit=dev && npx tsc --noEmit && npx next build
+        working-directory: apps/web
+      - run: npm ci && npm test
+        working-directory: packages/sdk-typescript
+
+  images:
+    runs-on: ubuntu-latest
+    needs: [python, gateway, web-and-sdk]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infrastructure/docker/python.Dockerfile -t agentsentinel-python:ci .
+      - run: docker build -t agentsentinel-gateway:ci services/gateway
+      - run: docker build -t agentsentinel-web:ci apps/web
