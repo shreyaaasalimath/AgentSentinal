@@ -18,3 +18,4 @@ coverage/
 *.log
 services/gateway/bin/
 reports/tmp/
+packages/sdk-typescript/dist/
