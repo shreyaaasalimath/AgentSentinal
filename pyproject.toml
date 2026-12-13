@@ -3,7 +3,7 @@ name = "agentsentinel"
 version = "0.1.0"
 description = "AgentSentinel - AI transaction integrity infrastructure (control plane, transaction engine, simulator, workflow)"
 requires-python = ">=3.12"
-license = { text = "Proprietary - see LICENSE" }
+license = { text = "MIT" }
 dependencies = [
   "fastapi",
   "uvicorn[standard]",

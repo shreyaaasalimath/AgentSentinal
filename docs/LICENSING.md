@@ -1,6 +1,6 @@
 # Third-party licensing
 
-AgentSentinel's own code is proprietary (see `LICENSE`). It uses the open-source components below, unmodified, as
+AgentSentinel's own code is MIT-licensed (see `LICENSE`). It uses the open-source components below, unmodified, as
 libraries or as separate containers. Versions are those resolved in this repository (`uv.lock`,
 `apps/web/package-lock.json`) when this file was generated; re-check before a release (`pip-licenses`,
 `npx license-checker`).
@@ -36,7 +36,7 @@ open-source review that informed the design is in `docs/research/OPEN_SOURCE_AUD
 | bandit | 1.9.4 | Apache-2.0 |
 
 `anthropic` and `openai` are only installed with the optional `ai` extra. `psycopg` is LGPL-3.0: it is used as an
-unmodified, dynamically imported library, which LGPL permits in proprietary software; if you ship a modified psycopg,
+unmodified, dynamically imported library, which LGPL permits in software under other licenses; if you ship a modified psycopg,
 its LGPL obligations apply to that modification. `hypothesis` (MPL-2.0) is a test-only dependency and is not shipped.
 
 ## Web console and TypeScript SDK

@@ -2,7 +2,7 @@
   "name": "@agentsentinel/sdk",
   "version": "0.1.0",
   "description": "AgentSentinel SDK for agents that take consequential actions",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

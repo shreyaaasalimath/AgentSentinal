@@ -83,4 +83,4 @@ Start with [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [DECI
 
 ## License
 
-Proprietary. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md) for third-party components.
+MIT. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md) for third-party components.
